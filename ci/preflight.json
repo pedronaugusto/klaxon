@@ -1,0 +1,35 @@
+{
+  "site": {"description": "Channels for Zig on which one task tells many readers: every value, or the latest", "category": "system", "license": "MIT"},
+  "policy": "family",
+  "test_dependencies": [
+    "shakedown"
+  ],
+  "layout_exceptions": {},
+  "docs": {
+    "zig build docs -- usage": {
+      "source": "examples/usage.zig",
+      "region": "usage",
+      "imports": [
+        "klaxon"
+      ]
+    },
+    "zig build docs -- latest": {
+      "source": "examples/usage.zig",
+      "region": "latest",
+      "imports": [
+        "klaxon"
+      ]
+    },
+    "zig build docs -- several": {
+      "source": "examples/usage.zig",
+      "region": "several",
+      "imports": [
+        "aegis",
+        "klaxon"
+      ]
+    }
+  },
+  "shipped": {
+    "docs/design.md": "The design, linked from the README: how the two channels stand on one core and why each rule is as it is, which a consumer reads beside the source."
+  }
+}
