@@ -105,17 +105,19 @@ fn benchImports(b: *std.Build, target: std.Build.ResolvedTarget, optimize: std.l
     }) catch @panic("OOM");
 }
 
-/// What each case of src/testing/refused.zig is refused with.
+/// How each case of src/testing/refused.zig is refused: the end of the compiler's line.
 const refusals = [_][]const u8{
-    "the field settings declares release, so it owns something",
-    "it declares release, so it owns something",
-    "the field key declares deinit, so it owns something",
-    "the field key declares deinit, so it owns something",
-    "the field keys declares deinit, so it owns something",
-    "the field body.owned declares deinit, so it owns something",
-    "it declares deinit, so it owns something",
-    "it declares moveInto, so it owns something",
-    "the field key declares deinit, so it owns something",
-    "a bell's context is a pointer to what its call sets, not",
-    "a bell's context is a pointer to what its call sets, not",
+    "the field settings declares release" ++ owns,
+    "it declares release" ++ owns,
+    "the field key declares deinit" ++ owns,
+    "the field key declares deinit" ++ owns,
+    "the field keys declares deinit" ++ owns,
+    "the field body.owned declares deinit" ++ owns,
+    "it declares deinit" ++ owns,
+    "it declares moveInto" ++ owns,
+    "the field key declares deinit" ++ owns,
+    "a bell's context is a pointer to what its call sets, not *const u32",
+    "a bell's context is a pointer to what its call sets, not u32",
 };
+
+const owns = ", so it owns something, and every reader gets a copy. Send what names it, such as an id";

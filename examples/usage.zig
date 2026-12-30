@@ -87,11 +87,11 @@ fn both(io: std.Io, events: *klaxon.Broadcast(u32), level: *klaxon.Latest(u8)) s
     while (true) {
         const seen = pulse.current(); // before the looks: a send after one of them moves the pulse on
         const event = event_reader.take(io) catch |err| switch (err) {
-            error.Closed => return,
+            error.Closed => return std.log.debug("no more events", .{}),
         };
         if (event) |received| std.log.debug("event {d}", .{received.value});
         const change = level_reader.take(io) catch |err| switch (err) {
-            error.Closed => return,
+            error.Closed => return std.log.debug("no more levels", .{}),
         };
         if (change) |received| std.log.debug("level {d}", .{received.value});
         if (event == null and change == null) _ = try pulse.waitPast(io, seen);
