@@ -223,13 +223,9 @@ test "a receive that times out as a value is sent has it, or leaves it to the ne
 
 const Rings = struct {
     count: u32 = 0,
-    /// Set once `detach` has returned: what the bell points to may be gone.
-    gone: bool = false,
-    late: bool = false,
 
     fn add(rings: *Rings) void {
         rings.count += 1;
-        if (rings.gone) rings.late = true;
     }
 };
 
@@ -280,30 +276,47 @@ test "a sender that is being canceled sends, rings every bell, and is canceled a
     try everyOrder(canceledSender, .{ .preemptions = 1 });
 }
 
+/// A ring that takes a while: another task runs while it is under way.
+const Slow = struct {
+    io: Io,
+    pulse: aegis.Pulse = .init(),
+    under_way: bool = false,
+    /// Set once `detach` has returned: what the bell points to may be gone.
+    gone: bool = false,
+    late: bool = false,
+
+    fn ring(slow: *Slow) void {
+        if (slow.gone) slow.late = true;
+        slow.under_way = true;
+        slow.pulse.bump(slow.io);
+        slow.under_way = false;
+    }
+
+    fn leave(slow: *Slow) void {
+        if (slow.under_way) slow.late = true;
+        slow.gone = true;
+    }
+};
+
 fn detachBesideASend(io: Io) anyerror!void {
     var ring: [2]u32 = undefined;
     var numbers: Numbers = .init(&ring);
-    // The bump is a point where this task runs while the sender rings, with one of the calls made and the other
-    // still to come, whichever way the bells are gone through.
-    var pulse: aegis.Pulse = .init();
-    var rings: [2]Rings = @splat(.{});
-    var first: Bell = .call(&rings[0], Rings.add);
-    var between: Bell = .bump(&pulse);
-    var last: Bell = .call(&rings[1], Rings.add);
+    var slow: [2]Slow = @splat(.{ .io = io });
+    var first: Bell = .call(&slow[0], Slow.ring);
+    var last: Bell = .call(&slow[1], Slow.ring);
     numbers.attach(io, &first);
-    numbers.attach(io, &between);
     numbers.attach(io, &last);
     var sender = try io.concurrent(sendNumbers, .{ io, &numbers, 0, 2 });
+    // One bell goes while the other is rung, and then the other, whichever way the bells are gone through.
     numbers.detach(io, &first);
-    rings[0].gone = true;
+    slow[0].leave();
     numbers.detach(io, &last);
-    rings[1].gone = true;
-    numbers.detach(io, &between);
+    slow[1].leave();
     try sender.await(io);
-    for (rings) |rung| try testing.expect(!rung.late);
+    for (slow) |rung| try testing.expect(!rung.late);
 }
 
-test "once detach has returned the bell is not rung, though a sender was ringing" {
+test "once detach has returned no ring is under way and none comes, though a sender was ringing" {
     try everyOrder(detachBesideASend, .{ .spurious_wakes = 1 });
 }
 
