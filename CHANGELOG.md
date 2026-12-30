@@ -6,6 +6,8 @@ follow [Semantic Versioning](https://semver.org/).
 
 ## [Unreleased]
 
+## [0.1.0] - 2026-12-30
+
 ### Added
 
 - `klaxon.Broadcast`: a channel on which every reader gets every value sent since it began to read, over a ring the
